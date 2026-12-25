@@ -1,0 +1,264 @@
+openapi: 3.0.0
+info:
+  title: 'Product API - Laravel'
+  version: '1.0'
+paths:
+  /api/products:
+    get:
+      tags:
+        - Products
+      summary: 'Lister les produits avec pagination'
+      operationId: d97d1c3727cbac49708b85f7d11f7d58
+      parameters:
+        -
+          name: page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+        -
+          name: name
+          in: query
+          schema:
+            type: string
+        -
+          name: price_min
+          in: query
+          schema:
+            type: number
+        -
+          name: price_max
+          in: query
+          schema:
+            type: number
+        -
+          name: sort
+          in: query
+          schema:
+            type: string
+        -
+          name: direction
+          in: query
+          schema:
+            type: string
+            enum:
+              - asc
+              - desc
+      responses:
+        '200':
+          description: 'Page de produits'
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Product'
+        '401':
+          description: 'Cle API invalide'
+        '422':
+          description: 'Filtres invalides'
+      security:
+        -
+          bearerAuth: []
+    post:
+      tags:
+        - Products
+      summary: 'Creer un produit'
+      operationId: 785644b7d7dd38af4b51dafd0fbc1b6d
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProductInput'
+        required: true
+      responses:
+        '201':
+          description: 'Produit cree'
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Product'
+        '401':
+          description: 'Cle API invalide'
+        '422':
+          description: 'Donnees invalides'
+      security:
+        -
+          bearerAuth: []
+  '/api/products/{product}':
+    get:
+      tags:
+        - Products
+      summary: 'Consulter un produit'
+      operationId: db00b523e69d5dbc09c6edad76374bdc
+      parameters:
+        -
+          name: product
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: 'Produit trouve'
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Product'
+        '404':
+          description: 'Produit introuvable'
+      security:
+        -
+          bearerAuth: []
+    put:
+      tags:
+        - Products
+      summary: 'Modifier un produit'
+      operationId: f47cf55f4f3e0b134b5e7d9a8373725d
+      parameters:
+        -
+          name: product
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                price:
+                  type: number
+                quantity:
+                  type: integer
+        required: true
+      responses:
+        '200':
+          description: 'Produit modifie'
+        '404':
+          description: 'Produit introuvable'
+        '422':
+          description: 'Donnees invalides'
+      security:
+        -
+          bearerAuth: []
+    patch:
+      tags:
+        - Products
+      summary: 'Modifier partiellement un produit'
+      operationId: 77823cadb36f3d38bb51cc6e7cf6514a
+      parameters:
+        -
+          name: product
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                price:
+                  type: number
+                quantity:
+                  type: integer
+        required: true
+      responses:
+        '200':
+          description: 'Produit modifie'
+        '404':
+          description: 'Produit introuvable'
+        '422':
+          description: 'Donnees invalides'
+      security:
+        -
+          bearerAuth: []
+    delete:
+      tags:
+        - Products
+      summary: 'Supprimer un produit'
+      operationId: ac878db81fdb1333b21fc79e574a5a17
+      parameters:
+        -
+          name: product
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '204':
+          description: 'Produit supprime'
+        '404':
+          description: 'Produit introuvable'
+      security:
+        -
+          bearerAuth: []
+components:
+  schemas:
+    ProductInput:
+      type: object
+      properties:
+        name:
+          type: string
+          maxLength: 255
+        description:
+          type: string
+          nullable: true
+        price:
+          type: number
+          minimum: 0
+        quantity:
+          type: integer
+          minimum: 0
+        category_id:
+          type: integer
+          nullable: true
+      required:
+        - name
+        - price
+        - quantity
+    Product:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        description:
+          type: string
+          nullable: true
+        price:
+          type: string
+          example: '79.99'
+        quantity:
+          type: integer
+        category_id:
+          type: integer
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+tags:
+  -
+    name: Products
+    description: Products

@@ -1,0 +1,100 @@
+name: Docker Build and Publish
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  spring-tests:
+    uses: ./.github/workflows/spring-ci.yml
+
+  express-tests:
+    uses: ./.github/workflows/express-ci.yml
+
+  laravel-tests:
+    uses: ./.github/workflows/laravel-ci.yml
+
+  publish-images:
+    name: Build images and publish to GHCR
+    needs: [spring-tests, express-tests, laravel-tests]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+      - name: Log in to GitHub Container Registry
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Docker metadata for Spring Boot
+        id: spring-meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/${{ github.repository_owner }}/lab13-spring-api
+          tags: |
+            type=raw,value=latest,enable={{is_default_branch}}
+            type=sha
+      - name: Build and publish Spring Boot image
+        uses: docker/build-push-action@v6
+        with:
+          context: ./spring-api
+          push: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}
+          tags: ${{ steps.spring-meta.outputs.tags }}
+          labels: ${{ steps.spring-meta.outputs.labels }}
+      - name: Docker metadata for Express
+        id: express-meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/${{ github.repository_owner }}/lab13-express-api
+          tags: |
+            type=raw,value=latest,enable={{is_default_branch}}
+            type=sha
+      - name: Build and publish Express image
+        uses: docker/build-push-action@v6
+        with:
+          context: ./express-api
+          push: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}
+          tags: ${{ steps.express-meta.outputs.tags }}
+          labels: ${{ steps.express-meta.outputs.labels }}
+      - name: Docker metadata for Laravel PHP-FPM
+        id: laravel-php-meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/${{ github.repository_owner }}/lab13-laravel-php
+          tags: |
+            type=raw,value=latest,enable={{is_default_branch}}
+            type=sha
+      - name: Build and publish Laravel PHP-FPM image
+        uses: docker/build-push-action@v6
+        with:
+          context: ./laravel-api
+          target: php
+          push: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}
+          tags: ${{ steps.laravel-php-meta.outputs.tags }}
+          labels: ${{ steps.laravel-php-meta.outputs.labels }}
+      - name: Docker metadata for Laravel Nginx
+        id: laravel-nginx-meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/${{ github.repository_owner }}/lab13-laravel-nginx
+          tags: |
+            type=raw,value=latest,enable={{is_default_branch}}
+            type=sha
+      - name: Build and publish Laravel Nginx image
+        uses: docker/build-push-action@v6
+        with:
+          context: ./laravel-api
+          target: nginx
+          push: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}
+          tags: ${{ steps.laravel-nginx-meta.outputs.tags }}
+          labels: ${{ steps.laravel-nginx-meta.outputs.labels }}

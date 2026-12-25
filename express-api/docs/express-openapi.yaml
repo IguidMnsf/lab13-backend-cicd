@@ -1,0 +1,195 @@
+openapi: 3.0.3
+info:
+  title: Product API - Express
+  version: '1.0'
+  description: API produits avec MySQL. Les prix peuvent etre renvoyes sous forme de chaine decimale.
+security:
+  - bearerAuth: []
+tags:
+  - name: Products
+paths:
+  /api/products:
+    get:
+      tags: [Products]
+      summary: Lister les produits
+      responses:
+        '200':
+          description: Liste des produits
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Product' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    post:
+      tags: [Products]
+      summary: Creer un produit
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ProductInput' }
+      responses:
+        '201':
+          description: Produit cree
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Product' }
+        '400': { description: Donnees invalides }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /api/products/search:
+    get:
+      tags: [Products]
+      summary: Rechercher des produits
+      parameters:
+        - { name: name, in: query, schema: { type: string } }
+        - { name: minPrice, in: query, schema: { type: number } }
+        - { name: maxPrice, in: query, schema: { type: number } }
+        - { name: categoryId, in: query, schema: { type: integer } }
+        - { name: sort, in: query, schema: { type: string, enum: [id, name, price] } }
+        - { name: limit, in: query, schema: { type: integer } }
+        - { name: offset, in: query, schema: { type: integer } }
+      responses:
+        '200':
+          description: Resultats
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Product' }
+        '400': { description: Filtre invalide }
+  /api/products/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: integer } }
+    get:
+      tags: [Products]
+      summary: Consulter un produit
+      responses:
+        '200':
+          description: Produit trouve
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Product' }
+        '404': { description: Produit introuvable }
+    put:
+      tags: [Products]
+      summary: Modifier un produit
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ProductInput' }
+      responses:
+        '200': { description: Produit modifie }
+        '400': { description: Donnees invalides }
+        '404': { description: Produit introuvable }
+    delete:
+      tags: [Products]
+      summary: Supprimer un produit
+      responses:
+        '204': { description: Produit supprime }
+        '404': { description: Produit introuvable }
+  /api/products/with-category:
+    post:
+      tags: [Products]
+      summary: Creer un produit et sa categorie en une transaction
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, price, categoryName]
+              properties:
+                name: { type: string }
+                price: { type: number, minimum: 0, exclusiveMinimum: true, maximum: 99999999.99 }
+                categoryName: { type: string }
+      responses:
+        '201': { description: Produit cree }
+        '400': { description: Donnees invalides }
+  /api/categories:
+    get:
+      tags: [Categories]
+      summary: Lister les categories
+      responses:
+        '200':
+          description: Liste des categories
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Category' }
+    post:
+      tags: [Categories]
+      summary: Creer une categorie
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CategoryInput' }
+      responses:
+        '201': { description: Categorie creee }
+        '400': { description: Donnees invalides }
+        '409': { description: Nom deja utilise }
+  /api/categories/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: integer } }
+    get:
+      tags: [Categories]
+      summary: Consulter une categorie
+      responses:
+        '200': { description: Categorie trouvee }
+        '404': { description: Categorie introuvable }
+    put:
+      tags: [Categories]
+      summary: Modifier une categorie
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CategoryInput' }
+      responses:
+        '200': { description: Categorie modifiee }
+        '400': { description: Donnees invalides }
+        '404': { description: Categorie introuvable }
+        '409': { description: Nom deja utilise }
+    delete:
+      tags: [Categories]
+      summary: Supprimer une categorie
+      responses:
+        '204': { description: Categorie supprimee }
+        '404': { description: Categorie introuvable }
+        '409': { description: Categorie utilisee par un produit }
+components:
+  securitySchemes:
+    bearerAuth: { type: http, scheme: bearer }
+  responses:
+    Unauthorized: { description: Cle API absente ou invalide }
+  schemas:
+    ProductInput:
+      type: object
+      required: [name, price]
+      properties:
+        name: { type: string, minLength: 3, maxLength: 150 }
+        price: { type: number, minimum: 0, exclusiveMinimum: true, maximum: 99999999.99 }
+        category_id: { type: integer, nullable: true }
+    CategoryInput:
+      type: object
+      required: [name]
+      properties:
+        name: { type: string, minLength: 2, maxLength: 100 }
+    Category:
+      type: object
+      properties:
+        id: { type: integer }
+        name: { type: string }
+    Product:
+      type: object
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        category_id: { type: integer, nullable: true }
+        price:
+          oneOf:
+            - { type: number }
+            - { type: string, example: '79.99' }

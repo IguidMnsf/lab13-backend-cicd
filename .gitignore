@@ -1,0 +1,11 @@
+.env
+.env.*
+!.env.example
+**/vendor/
+**/node_modules/
+**/target/
+**/storage/logs/*.xml
+**/storage/framework/cache/data/*
+**/storage/framework/sessions/*
+**/storage/framework/views/*
+!**/storage/**/.gitignore

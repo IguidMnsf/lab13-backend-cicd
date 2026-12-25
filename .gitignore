@@ -4,6 +4,7 @@
 **/vendor/
 **/node_modules/
 **/target/
+**/.phpunit.result.cache
 **/storage/logs/*.xml
 **/storage/framework/cache/data/*
 **/storage/framework/sessions/*

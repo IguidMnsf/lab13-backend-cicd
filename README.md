@@ -10,7 +10,7 @@ après le succès des trois pipelines de tests sur `main`.
 | Application | Dossier | Runtime | Vérification CI |
 |---|---|---|---|
 | Spring Boot | `spring-api/` | Java 21, Maven | `mvn -B verify`, tests JUnit avec H2 |
-| Express.js | `express-api/` | Node.js 20 | `npm ci`, `npm test` avec Node Test Runner |
+| Express.js | `express-api/` | Node.js 20.19+ | `npm ci`, ESLint, `npm test` avec Node Test Runner |
 | Laravel | `laravel-api/` | PHP 8.4, Composer | `composer install`, PHPUnit avec SQLite en mémoire |
 
 Les workflows réutilisables sont dans `.github/workflows/`. Les sources et les
@@ -26,6 +26,7 @@ Set-Location spring-api
 mvn -B verify
 Set-Location ..\express-api
 npm ci
+npm run lint
 npm test
 Set-Location ..\laravel-api
 Copy-Item .env.example .env
@@ -43,10 +44,9 @@ d'un test d'intégration Docker Compose/Newman qui utilise MySQL.
 
 - `spring-ci.yml` lance Maven `verify`, puis conserve les rapports
   `spring-api/target/surefire-reports/`.
-- `express-ci.yml` installe les dépendances reproductibles avec `npm ci`, puis
-  lance les tests Node intégrés avec `npm test`. Aucun script ESLint n'existe
-  dans l'API source ; le workflow n'appelle donc pas une commande `lint`
-  fictive.
+- `express-ci.yml` installe les dépendances reproductibles avec `npm ci`,
+  exécute l'analyse statique ESLint avec `npm run lint`, puis lance les tests
+  avec le test runner intégré à Node.js (`node --test` via `npm test`), pas Jest.
 - `laravel-ci.yml` configure PHP 8.4 et SQLite, installe Composer, exécute
   PHPUnit et conserve son rapport JUnit.
 
@@ -103,6 +103,19 @@ Secrets and variables > Actions**, puis ajouter un job dépendant de
 `publish-images` et limiter son exécution à `main`. Ne jamais afficher ni
 committer de secrets.
 
+Après une publication réussie sur `main`, `docker-publish.yml` propose un
+contrôle HTTP facultatif de l'API Express. Pour l'activer, définir la variable
+de dépôt `EXPRESS_SMOKE_URL` dans **Settings > Secrets and variables > Actions >
+Variables** avec l'URL de l'API Express déjà déployée (par exemple sa route
+racine qui répond en HTTP 2xx). Aucune URL de production n'est présumée. Si la
+variable n'est pas définie, le job affiche un avis et passe le contrôle.
+
+Pour recevoir une notification Slack après un échec du workflow, ajouter
+`SLACK_WEBHOOK_URL` comme secret de dépôt dans **Settings > Secrets and
+variables > Actions > Secrets**. Sans ce secret, une notice indique que la
+notification est désactivée. Une erreur de livraison Slack n'aggrave pas le
+résultat du pipeline; le secret n'est jamais écrit dans les logs ou le dépôt.
+
 ## 6. Résultats attendus et diagnostic
 
 Dans l'onglet **Actions**, vérifier que les trois workflows de test passent
@@ -120,6 +133,5 @@ local ou consultés dans GHCR ; aucune valeur de taille n'est présupposée.
 
 1. Ajouter Trivy pour analyser les images avant leur publication.
 2. Déployer une image dans un environnement de démonstration protégé.
-3. Ajouter une notification en cas d'échec, sans exposer de jeton dans les logs.
-4. Ajouter une vraie suite d'intégration MySQL et démarrer le service MySQL
+3. Ajouter une vraie suite d'intégration MySQL et démarrer le service MySQL
    uniquement pour le job qui l'utilise.

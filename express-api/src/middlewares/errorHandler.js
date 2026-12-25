@@ -5,7 +5,7 @@ class AppError extends Error {
   }
 }
 
-function errorHandler(err, req, res, next) {
+function errorHandler(err, req, res, _next) {
   if (err.type === 'entity.parse.failed') {
     return res.status(400).json({ error: 'JSON invalide' });
   }

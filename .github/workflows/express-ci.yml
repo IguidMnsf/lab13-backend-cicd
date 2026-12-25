@@ -26,6 +26,9 @@ jobs:
       - name: Install dependencies
         working-directory: express-api
         run: npm ci --no-audit --no-fund
+      - name: Run ESLint
+        working-directory: express-api
+        run: npm run lint
       - name: Run Node.js tests
         working-directory: express-api
         run: npm test
